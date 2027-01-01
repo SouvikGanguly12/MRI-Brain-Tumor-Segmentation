@@ -1,0 +1,15 @@
+{
+    "architecture": "UNet",
+    "input_channels": 4,
+    "output_channels": 1,
+    "image_size": 128,
+    "modalities": [
+        "flair",
+        "t1",
+        "t1ce",
+        "t2"
+    ],
+    "threshold": 0.5,
+    "segmentation_type": "whole_tumor",
+    "best_validation_dice": 0.8242209111681593
+}
