@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 import json
 import io
 import nibabel as nib
+import tempfile
+import urllib.request
 
 from pathlib import Path
 from PIL import Image
@@ -38,6 +40,17 @@ st.write(
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "brain_tumor_unet (1).pth"
 CONFIG_PATH = BASE_DIR / "models" / "brain_tumor_unet_config (1).json"
+MODEL_URL = None
+
+try:
+    if "MODEL_URL" in st.secrets:
+        MODEL_URL = st.secrets["MODEL_URL"]
+    elif "HUGGING_FACE_MODEL_URL" in st.secrets:
+        MODEL_URL = st.secrets["HUGGING_FACE_MODEL_URL"]
+    elif "general" in st.secrets and "MODEL_URL" in st.secrets["general"]:
+        MODEL_URL = st.secrets["general"]["MODEL_URL"]
+except Exception:
+    MODEL_URL = None
 
 device = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
@@ -50,13 +63,29 @@ def load_model():
     with open(CONFIG_PATH, "r", encoding="utf-8") as file:
         config = json.load(file)
 
+    if not MODEL_URL:
+        raise RuntimeError(
+            "MODEL_URL is not configured. Add the Hugging Face resolve "
+            "URL to Streamlit Community Cloud Secrets."
+        )
+
+    model_path = Path(tempfile.gettempdir()) / "brain_tumor_unet.pth"
+    if not model_path.exists():
+        try:
+            urllib.request.urlretrieve(MODEL_URL, model_path)
+        except Exception as error:
+            raise RuntimeError(
+                "Could not download the model from Hugging Face. "
+                "Check MODEL_URL and confirm the file is public."
+            ) from error
+
     model = UNet(
         in_channels=4,
         out_channels=1
     )
 
     checkpoint = torch.load(
-        MODEL_PATH,
+        model_path,
         map_location=device,
         weights_only=False
     )
